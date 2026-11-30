@@ -9,6 +9,9 @@ public class StructuralSymbolFilter : IDocumentLineFilter
         "{", "}", "(", ")", ";", "};", "},", "[]", "{}"
     };
 
-    public bool FilterLine(string line)
-        => !StructuralSymbols.Contains(line.Trim());
+    private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> StructuralSymbolsLookup =
+        StructuralSymbols.GetAlternateLookup<ReadOnlySpan<char>>();
+
+    public bool FilterLine(ReadOnlySpan<char> line)
+        => !StructuralSymbolsLookup.Contains(line.Trim());
 }

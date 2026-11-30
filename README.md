@@ -54,7 +54,7 @@ Finds and ranks the top similar file pairs across the target directory using Min
 hsim top ./src --top 10
 
 # Advanced usage
-hsim top ./src --top 5 --shingle-size 4 --num-hashes 128 --chunk-step 16 --seed 123456789 --ignore .hsimignore
+hsim top ./src --top 5 --shingle-size 4 --num-hashes 128 --chunk-step 16 --seed 123456789 --ignore .hsimignore --only-extensions .cs|.ts
 
 ```
 

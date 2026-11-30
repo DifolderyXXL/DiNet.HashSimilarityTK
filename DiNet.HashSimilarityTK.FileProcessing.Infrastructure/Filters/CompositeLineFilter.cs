@@ -11,7 +11,7 @@ public class CompositeLineFilter : IDocumentLineFilter
         _filters = filters.ToList();
     }
 
-    public bool FilterLine(string line)
+    public bool FilterLine(ReadOnlySpan<char> line)
     {
         for (int i = 0; i < _filters.Count; i++)
         {

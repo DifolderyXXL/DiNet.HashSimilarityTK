@@ -26,13 +26,13 @@ public class LineFilterBuilder
 
     public LineFilterBuilder IgnoreComments()
     {
-        _filters.Add(new CommentLineFilter());
+        _filters.Add(new PrefixExcludeLineFilter(["//", "/*", "*", "<!--"]));
         return this;
     }
 
     public LineFilterBuilder IgnoreImports()
     {
-        _filters.Add(new ImportDirectiveFilter());
+        _filters.Add(new PrefixExcludeLineFilter(["using ", "import ", "from "]));
         return this;
     }
 
@@ -42,7 +42,7 @@ public class LineFilterBuilder
         return this;
     }
 
-    public LineFilterBuilder AddCustom(Func<string, bool> predicate)
+    public LineFilterBuilder AddCustom(Func<ReadOnlySpan<char>, bool> predicate)
     {
         _filters.Add(new AnonymousDelegateFilter(predicate));
         return this;
@@ -61,8 +61,8 @@ public class LineFilterBuilder
 
     private class AnonymousDelegateFilter : IDocumentLineFilter
     {
-        private readonly Func<string, bool> _predicate;
-        public AnonymousDelegateFilter(Func<string, bool> predicate) => _predicate = predicate;
-        public bool FilterLine(string line) => _predicate(line);
+        private readonly Func<ReadOnlySpan<char>, bool> _predicate;
+        public AnonymousDelegateFilter(Func<ReadOnlySpan<char>, bool> predicate) => _predicate = predicate;
+        public bool FilterLine(ReadOnlySpan<char> line) => _predicate(line);
     }
 }

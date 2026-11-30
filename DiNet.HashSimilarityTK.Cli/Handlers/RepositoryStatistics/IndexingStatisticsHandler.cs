@@ -1,5 +1,6 @@
 ﻿using DiNet.CliToolkit.Abstraction;
 using DiNet.HashSimilarityTK.Cli.Handlers.Common;
+using DiNet.HashSimilarityTK.Cli.Services.FileSystem;
 using DiNet.HashSimilarityTK.Cli.Services.Telemetry;
 using DiNet.HashSimilarityTK.FileProcessing.Core;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure;

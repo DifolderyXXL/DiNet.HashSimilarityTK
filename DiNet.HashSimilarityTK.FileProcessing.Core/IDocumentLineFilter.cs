@@ -10,5 +10,5 @@ public interface IDocumentLineFilter
     /// <c>true</c>, if line is valid to process; 
     /// <c>false</c>, if is NOT valid, should be skipped
     /// </returns>
-    public bool FilterLine(string line);
+    public bool FilterLine(ReadOnlySpan<char> line);
 }

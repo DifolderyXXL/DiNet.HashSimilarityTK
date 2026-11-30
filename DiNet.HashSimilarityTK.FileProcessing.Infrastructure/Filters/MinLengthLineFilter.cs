@@ -11,6 +11,6 @@ public class MinLengthLineFilter : IDocumentLineFilter
         _minLength = minLength;
     }
 
-    public bool FilterLine(string line)
+    public bool FilterLine(ReadOnlySpan<char> line)
         => line.Trim().Length >= _minLength;
 }

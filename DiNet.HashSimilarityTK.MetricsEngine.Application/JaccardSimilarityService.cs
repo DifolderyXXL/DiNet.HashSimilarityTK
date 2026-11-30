@@ -2,7 +2,6 @@
 using DiNet.HashSimilarityTK.FileProcessing.Core;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.FileSystem;
 using DiNet.HashSimilarityTK.MetricsEngine.Core;
-using System.Text.RegularExpressions;
 
 namespace DiNet.HashSimilarityTK.MetricsEngine.Application;
 
