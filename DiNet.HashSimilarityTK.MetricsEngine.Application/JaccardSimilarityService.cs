@@ -1,5 +1,5 @@
 ﻿using DiNet.HashSimilarityTK.Core;
-using DiNet.HashSimilarityTK.FileProcessing.Core;
+using DiNet.HashSimilarityTK.FileProcessing.Core.Documents;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.FileSystem;
 using DiNet.HashSimilarityTK.MetricsEngine.Core;
 

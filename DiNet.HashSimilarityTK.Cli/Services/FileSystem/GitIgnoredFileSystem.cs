@@ -1,5 +1,5 @@
-﻿using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.FileSystem;
-using DiNet.HashSimilarityTK.Cli.Services.FileSystem;
+﻿using DiNet.HashSimilarityTK.Cli.Services.FileSystem;
+using DiNet.HashSimilarityTK.FileProcessing.Core.Documents;
 
 namespace DiNet.HashSimilarityTK.Cli.Services.FileSystem;
 

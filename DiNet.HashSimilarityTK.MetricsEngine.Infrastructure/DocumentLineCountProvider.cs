@@ -1,4 +1,4 @@
-﻿using DiNet.HashSimilarityTK.FileProcessing.Core;
+﻿using DiNet.HashSimilarityTK.FileProcessing.Core.Documents;
 using DiNet.HashSimilarityTK.MetricsEngine.Core;
 
 namespace DiNet.HashSimilarityTK.MetricsEngine.Infrastructure;

@@ -1,6 +1,6 @@
 ﻿using DiNet.HashSimilarityTK.Cli.Services.Telemetry;
 using DiNet.HashSimilarityTK.Core;
-using DiNet.HashSimilarityTK.FileProcessing.Core;
+using DiNet.HashSimilarityTK.FileProcessing.Core.Documents;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.Indexing;
 using DiNet.HashSimilarityTK.Infrastructure;

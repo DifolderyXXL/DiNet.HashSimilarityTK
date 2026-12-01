@@ -1,4 +1,4 @@
-﻿using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.FileSystem;
+﻿using DiNet.HashSimilarityTK.FileProcessing.Core.Documents;
 using System.Text.RegularExpressions;
 
 namespace DiNet.HashSimilarityTK.Cli.Services.FileSystem;

@@ -2,7 +2,7 @@
 using DiNet.HashSimilarityTK.Cli.Handlers.Common;
 using DiNet.HashSimilarityTK.Cli.Services.FileSystem;
 using DiNet.HashSimilarityTK.Cli.Services.Telemetry;
-using DiNet.HashSimilarityTK.FileProcessing.Core;
+using DiNet.HashSimilarityTK.FileProcessing.Core.Documents;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.FileSystem;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.Indexing;
@@ -43,17 +43,13 @@ public class IndexingStatisticsHandler(IDocumentReader reader, ITelemetry teleme
         foreach (var doc in store.GetAllDocuments())
         {
             uniqueExtensions.Add(Path.GetExtension(doc.FullPath));
-            long lineNumber = 0;
-            await foreach (var line in reader.EnumerateLines(doc, ct))
-            {
-                lineNumber++;
-            }
+            long lineCount = reader.CountLines(doc, ct);
 
-            totalLineCount += lineNumber;
+            totalLineCount += lineCount;
 
             if (query.Verbose)
             {
-                Console.WriteLine($"{doc.FullPath}\t=\t{lineNumber}");
+                Console.WriteLine($"{doc.FullPath}\t=\t{lineCount}");
             }
         }
 
