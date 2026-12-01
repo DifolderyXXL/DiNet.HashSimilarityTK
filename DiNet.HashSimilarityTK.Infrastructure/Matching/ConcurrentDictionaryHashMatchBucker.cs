@@ -22,8 +22,8 @@ public class ConcurrentDictionaryHashMatchBucker<T>(int signatureChunkStep, IHas
 
             var entireHash = hasher.Hash(bytes);
 
-            var list = _entries.GetOrAdd(entireHash, _ => []);
-            lock(list)
+            var list = _entries.GetOrAdd(entireHash, static _ => new List<T>(2));
+            lock (list)
             {
                 list.Add(key);
             }

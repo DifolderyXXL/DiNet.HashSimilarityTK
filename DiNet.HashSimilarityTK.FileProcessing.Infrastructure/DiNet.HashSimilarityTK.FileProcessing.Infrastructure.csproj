@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.NET.StringTools" Version="18.12.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\DiNet.HashSimilarityTK.Core\DiNet.HashSimilarityTK.Core.csproj" />
     <ProjectReference Include="..\DiNet.HashSimilarityTK.FileProcessing.Core\DiNet.HashSimilarityTK.FileProcessing.Core.csproj" />
   </ItemGroup>
