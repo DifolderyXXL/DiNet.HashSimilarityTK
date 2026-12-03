@@ -20,7 +20,6 @@ internal class GetTopFileSimilarityHandler(IDocumentMatchService matchService, I
             query.ShingleSize, query.NumHashes,
             query.ChunkStep, query.Seed, ct);
 
-
         var topScores = telemetry.Process(
                     "Compute similarity",
                     (context, query.Top),

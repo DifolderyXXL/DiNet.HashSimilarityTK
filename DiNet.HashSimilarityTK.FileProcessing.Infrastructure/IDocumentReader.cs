@@ -4,7 +4,7 @@ namespace DiNet.HashSimilarityTK.FileProcessing.Infrastructure;
 
 public readonly record struct LineData(long OriginalLineNumber, string Text);
 
-public delegate void LineSpanAction(long lineNumber, ReadOnlySpan<char> line);
+public delegate void LineSpanAction(long lineNumber, long originalNumber, ReadOnlySpan<char> line);
 
 public interface IDocumentReader
 {

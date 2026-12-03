@@ -8,7 +8,7 @@ public class FilteredDocumentReader(IDocumentReader baseReader, IDocumentLineFil
     public long CountLines(IDocument document, CancellationToken ct = default)
     {
         long count = 0;
-        ForEachLine(document, (_, _) => count++, ct);
+        ForEachLine(document, (_, _, _) => count++, ct);
         return count;
     }
 
@@ -23,10 +23,10 @@ public class FilteredDocumentReader(IDocumentReader baseReader, IDocumentLineFil
     public void ForEachLine(IDocument document, LineSpanAction action, CancellationToken ct = default)
     {
         long realNumber = 0;
-        baseReader.ForEachLine(document, (number, line) =>
+        baseReader.ForEachLine(document, (number, original, line) =>
         {
             if (filter.FilterLine(line))
-                action(realNumber++, line);
+                action(realNumber++, original, line);
         }, ct);
     }
 }

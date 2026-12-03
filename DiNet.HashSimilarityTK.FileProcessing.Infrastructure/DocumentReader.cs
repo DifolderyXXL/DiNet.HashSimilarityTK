@@ -10,7 +10,7 @@ public class DocumentReader : IDocumentReader
     public long CountLines(IDocument document, CancellationToken ct = default)
     {
         long count = 0;
-        ForEachLine(document, (_, _) => count++, ct);
+        ForEachLine(document, (_, _, _) => count++, ct);
         return count;
     }
 
@@ -25,7 +25,8 @@ public class DocumentReader : IDocumentReader
             long lineNumber = 0;
             while (lineReader.TryReadLine(out ReadOnlySpan<char> line))
             {
-                action(lineNumber++, line);
+                action(lineNumber, lineNumber, line);
+                lineNumber++;
             }
         }
         finally
