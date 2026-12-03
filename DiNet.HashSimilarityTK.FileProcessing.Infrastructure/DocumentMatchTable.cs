@@ -9,7 +9,7 @@ public class DocumentMatchTable<TDocumentKey>(
     ITextMatchTable<DocumentFileLine> matchTable,
     Func<IDocument, long, DocumentFileLine> indexer) : IDocumentMatchTable<TDocumentKey>
 {
-    public async Task Add(IDocument document, CancellationToken ct = default)
+    public Task Add(IDocument document, CancellationToken ct = default)
     {
         long lineNumber = 0;
         using var reader = document.OpenTextReader();
@@ -30,6 +30,8 @@ public class DocumentMatchTable<TDocumentKey>(
         {
             ArrayPool<char>.Shared.Return(buffer);
         }
+
+        return Task.CompletedTask;
     }
 
     public IEnumerable<IEnumerable<DocumentFileLine>> GetAllMatches()

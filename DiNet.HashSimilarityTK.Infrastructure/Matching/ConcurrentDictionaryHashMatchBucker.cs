@@ -1,13 +1,14 @@
 ﻿using DiNet.HashSimilarityTK.Core;
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Numerics;
 using System.Runtime.InteropServices;
 
 namespace DiNet.HashSimilarityTK.Infrastructure;
 
 public class ConcurrentDictionaryHashMatchBucker<T>(int signatureChunkStep, IHasher hasher) : IHashMatchBucket<T>
 {
-    private ConcurrentDictionary<Hash, LazyList<T>> _entries = [];
+    private ConcurrentDictionary<Hash, List<T>> _entries = [];
 
     public IEnumerable<IEnumerable<T>> EnumerateAllMatchings()
     {
@@ -23,7 +24,7 @@ public class ConcurrentDictionaryHashMatchBucker<T>(int signatureChunkStep, IHas
 
             var entireHash = hasher.Hash(bytes);
 
-            var list = _entries.GetOrAdd(entireHash, static _ => new(4));
+            var list = _entries.GetOrAdd(entireHash, static _ => new(2));
             lock (list)
             {
                 list.Add(key);
@@ -32,54 +33,33 @@ public class ConcurrentDictionaryHashMatchBucker<T>(int signatureChunkStep, IHas
     }
 }
 
-public class LazyList<T> : IEnumerable<T>
+public class ShardedHashMatchBucket<T> : IHashMatchBucket<T>
 {
-    private T? _first;
-    private List<T>? _rest;
-    private readonly int _capacity;
-
-    public T? First => _first;
-    public List<T>? Rest => _rest;
-
-    public int Count => _first == null ? 0 : (1 + _rest?.Count ?? 0);
-
-    public LazyList(int capacity)
+    private readonly int _signatureChunkStep;
+    private readonly IHasher _hasher;
+    private readonly ShardedContainer<T> _shardedContainer;
+    public ShardedHashMatchBucket(int shardCountBits, int signatureChunkStep, IHasher hasher)
     {
-        _capacity = capacity;
+        _signatureChunkStep = signatureChunkStep;
+        _hasher = hasher;
+        _shardedContainer = new(shardCountBits);
     }
 
-    public void Add(T value)
+    public IEnumerable<IEnumerable<T>> EnumerateAllMatchings()
     {
-        if(_first == null)
-        {
-            _first = value;
-            return;
-        }
 
-        if(_rest == null)
-        {
-            _rest = new List<T>(_capacity) { value };
-        }
-        else
-        {
-            _rest.Add(value);
-        }
     }
 
-    public IEnumerator<T> GetEnumerator()
+    public void Place(ReadOnlySpan<Hash> signature, T key)
     {
-        if (_first != null)
+        for (int i = 0; i < signature.Length; i += _signatureChunkStep)
         {
-            yield return _first;
+            int chunkSize = Math.Min(_signatureChunkStep, signature.Length - i);
+            var bytes = MemoryMarshal.Cast<Hash, byte>(signature.Slice(i, chunkSize));
 
-            if (_rest != null)
-                foreach (var item in _rest)
-                    yield return item;
+            var entireHash = _hasher.Hash(bytes);
+
+            _shardedContainer.Add(entireHash, key);
         }
-    }
-
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
     }
 }
