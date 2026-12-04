@@ -27,6 +27,15 @@ public class ShardedContainer<T>
 
         _shards[shard].Add(key, value);
     }
+
+    public IEnumerable<IEnumerable<T>> EnumerateGroups()
+    {
+        foreach(var shard  in _shards)
+        {
+            foreach(var group in shard.EnumerateGroups())
+                yield return group;
+        }
+    }
 }
 
 
@@ -117,7 +126,7 @@ public class Shard<T>
     {
         _bits++;
 
-        if (_bits <= MaxTableBits)
+        if (_bits >= MaxTableBits)
         {
             throw new OverflowException("Buffer exceeded");
         }
@@ -150,7 +159,7 @@ public class Shard<T>
         var arenaChunkIndex = id >> ChunkShift;
         var index = id & ChunkMask;
 
-        if (arenaChunkIndex > _arenaChunks.Count)
+        if (arenaChunkIndex >= _arenaChunks.Count)
             _arenaChunks.Add(new ArenaNode[ChunkSize]);
 
         _arenaChunks[arenaChunkIndex][index] = new()
@@ -159,6 +168,29 @@ public class Shard<T>
             PreviousId = previousId
         };
 
+
         return id;
+    }
+
+    private IEnumerable<T> EnumerateGroup(int head)
+    {
+        while (_arenaChunks[head >> ChunkShift][head & ChunkMask].PreviousId != -1)
+        {
+            var arenaItem = _arenaChunks[head >> ChunkShift][head & ChunkMask];
+            head = arenaItem.PreviousId;
+            yield return arenaItem.Value;
+        }
+    }
+    public IEnumerable<IEnumerable<T>> EnumerateGroups()
+    {
+        foreach (var slot in _heads)
+        {
+            if (slot.Count > 0)
+            {
+                var head = slot.HeadId;
+
+                yield return EnumerateGroup(head);
+            }
+        }
     }
 }

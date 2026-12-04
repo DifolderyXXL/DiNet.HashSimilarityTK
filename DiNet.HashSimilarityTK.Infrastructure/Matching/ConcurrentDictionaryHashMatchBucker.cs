@@ -47,7 +47,7 @@ public class ShardedHashMatchBucket<T> : IHashMatchBucket<T>
 
     public IEnumerable<IEnumerable<T>> EnumerateAllMatchings()
     {
-
+        return _shardedContainer.EnumerateGroups();
     }
 
     public void Place(ReadOnlySpan<Hash> signature, T key)

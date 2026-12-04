@@ -6,7 +6,7 @@ public class MatchSet<T> : ITextMatchTable<T>
 {
     private readonly ITextMatchTable<T> _matchTable;
 
-    private ConcurrentDictionaryHashMatchBucker<T> _matchBucket;
+    private ShardedHashMatchBucket<T> _matchBucket;
     public MatchSet(int shingleSize, int numHashes, int chunkStep, uint seed)
     {
         var shingleHasher = new XxHasher(seed);
@@ -16,7 +16,7 @@ public class MatchSet<T> : ITextMatchTable<T>
         var textSignature = new TextSignatureGenerator(shingle, signatureGenerator);
 
         var bucketHasher = new XxHasher(seed + 1000);
-        _matchBucket = new ConcurrentDictionaryHashMatchBucker<T>(chunkStep, bucketHasher);
+        _matchBucket = new ShardedHashMatchBucket<T>(4, chunkStep, bucketHasher);
 
         _matchTable = new TextMatchTable<T>(_matchBucket, textSignature, numHashes);
     }
