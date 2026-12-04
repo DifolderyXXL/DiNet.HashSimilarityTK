@@ -23,7 +23,7 @@ public class ShardedContainer<T>
 
     public void Add(Hash key, T value)
     {
-        var shard = (key.value & _mask) % _shards.Length;
+        var shard = (key.value & _mask);
 
         _shards[shard].Add(key, value);
     }
@@ -66,7 +66,7 @@ public class Shard<T>
 
     private HeadSlot[] _heads;
 
-    private const int ChunkShift = 16;
+    private const int ChunkShift = 11;
     private const int ChunkSize = 1 << ChunkShift;
     private const int ChunkMask = ChunkSize - 1;
     private int _arenaCount = 0;
@@ -86,7 +86,10 @@ public class Shard<T>
     public void Add(Hash key, T value)
     {
         lock (_sync)
-        {
+        {   
+            if (_uniqueCount >= _threshold)
+                Rehash();
+
             ulong mask = (1UL << _bits) - 1;
 
             long hash = key.value;
@@ -94,9 +97,6 @@ public class Shard<T>
 
             while (true)
             {
-                if (_uniqueCount >= _threshold)
-                    Rehash();
-
                 ref var slot = ref _heads[idx];
 
                 if (slot.Count == 0)
@@ -174,7 +174,7 @@ public class Shard<T>
 
     private IEnumerable<T> EnumerateGroup(int head)
     {
-        while (_arenaChunks[head >> ChunkShift][head & ChunkMask].PreviousId != -1)
+        while (head != -1)
         {
             var arenaItem = _arenaChunks[head >> ChunkShift][head & ChunkMask];
             head = arenaItem.PreviousId;
