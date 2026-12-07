@@ -3,6 +3,21 @@ using System.Runtime.InteropServices;
 
 namespace DiNet.HashSimilarityTK.Infrastructure;
 
+/// <summary>
+/// A collection of hash-sharded partitions providing thread-safe access to values of type
+/// <typeparamref name="T"/>, with per-shard synchronization rather than a single global lock.
+/// </summary>
+/// <typeparam name="T">The type of stored value.</typeparam>
+/// <remarks>
+/// This type avoids two costs of <c>ConcurrentDictionary&lt;TKey, List&lt;T&gt;&gt;</c>:
+/// per-element node allocation, and Large Object Heap (LOH) pressure from large
+/// <c>List&lt;T&gt;</c> backing arrays.
+///
+/// The keyspace is partitioned into shards by hash code. Callers are expected to supply
+/// uniformly distributed hash codes; the implementation assumes this and does not
+/// compensate for skew. Access to any single shard is serialized, but different shards
+/// may be accessed concurrently.
+/// </remarks>
 public class ShardedContainer<T>
 {
     private Shard<T>[] _shards;
@@ -39,6 +54,20 @@ public class ShardedContainer<T>
 }
 
 
+/// <summary>
+/// A single hash-sharded partition used by <see cref="ShardedContainer{T}"/>.
+/// Stores entries in a flat, chunked arena instead of per-element nodes.
+/// </summary>
+/// <typeparam name="T">The type of stored value.</typeparam>
+/// <remarks>
+/// Hashes are held in a direct-addressed <c>HeadSlot[]</c> table with linear probing;
+/// each slot points to the head of a linked chain of <see cref="ArenaNode"/> elements
+/// inside the arena.
+///
+/// The arena is allocated in fixed-size chunks sized to stay below the LOH threshold
+/// (85 KB), so individual chunk allocations remain in Gen2 and are subject to
+/// compaction. The current chunk size is 2048 elements.
+/// </remarks>
 public class Shard<T>
 {
     [StructLayout(LayoutKind.Sequential)]
