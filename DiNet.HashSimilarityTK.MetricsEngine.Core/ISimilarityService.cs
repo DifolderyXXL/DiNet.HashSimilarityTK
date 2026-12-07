@@ -5,5 +5,5 @@ namespace DiNet.HashSimilarityTK.MetricsEngine.Core;
 
 public interface ISimilarityService
 {
-    SimilarityTable ComputeSimilarity(DistinctMatch<DocumentFileLine> match, IDocumentStore store);
+    SimilarityTable ComputeSimilarity(Match<DocumentFileLine> match, IDocumentStore store);
 }

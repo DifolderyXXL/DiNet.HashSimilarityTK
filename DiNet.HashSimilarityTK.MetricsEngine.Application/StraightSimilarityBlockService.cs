@@ -30,7 +30,7 @@ public class StraightSimilarityBlockService
         }
     }
 
-    public SequenceResult? ComputeSimilarity(DistinctMatch<DocumentFileLine> match, long maxBucketSizeLimit, bool compareDifferentDocuments)
+    public SequenceResult? ComputeSimilarity(Match<DocumentFileLine> match, long maxBucketSizeLimit, bool compareDifferentDocuments)
     {
         var groups = match.Result;
 
@@ -122,7 +122,7 @@ public class StraightSimilarityBlockService
         };
     }
 
-    private List<LinePair> CalculateIntersections(DistinctMatch<DocumentFileLine> match, long maxBucketSizeLimit, 
+    private List<LinePair> CalculateIntersections(Match<DocumentFileLine> match, long maxBucketSizeLimit, 
         bool compareDifferentDocuments)
     {
         var groups = match.Result;
