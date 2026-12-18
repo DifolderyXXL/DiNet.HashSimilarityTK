@@ -1,4 +1,6 @@
-﻿namespace DiNet.HashSimilarityTK.FileProcessing.Infrastructure.FileSystem;
+﻿using DiNet.HashSimilarityTK.FileProcessing.Core.Documents;
+
+namespace DiNet.HashSimilarityTK.FileProcessing.Infrastructure.FileSystem;
 
 public class IOFileSystem : IFileSystem
 {

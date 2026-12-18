@@ -1,6 +1,4 @@
-﻿using System.Text.RegularExpressions;
-
-namespace DiNet.HashSimilarityTK.Core;
+﻿namespace DiNet.HashSimilarityTK.Core;
 
 public interface ITextMatchTable<T>
 {

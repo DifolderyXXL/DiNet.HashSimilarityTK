@@ -1,6 +1,6 @@
 ﻿using DiNet.HashSimilarityTK.Cli.Services.Telemetry;
 using DiNet.HashSimilarityTK.Core;
-using DiNet.HashSimilarityTK.FileProcessing.Core;
+using DiNet.HashSimilarityTK.FileProcessing.Core.Documents;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.Indexing;
 using DiNet.HashSimilarityTK.Infrastructure;
@@ -8,7 +8,7 @@ using DiNet.HashSimilarityTK.Infrastructure;
 namespace DiNet.HashSimilarityTK.Cli.Handlers.TopFileSimilarity;
 
 public record DocumentMatchContext(
-    DistinctMatch<DocumentFileLine> Groups,
+    Match<DocumentFileLine> Groups,
     IDocumentStore Store
 );
 
@@ -47,7 +47,7 @@ public class DocumentMatchService(IDocumentReader reader, ITelemetry telemetry) 
 
         await telemetry.ProcessAsync("Document processing", processingService.ProcessAllDocumentsAsync, ct);
 
-        var groups = matchTable.EnumerateAllMatchings().ToDistinctGroups();
+        var groups = matchTable.EnumerateAllMatchings();
 
         return new DocumentMatchContext(groups, store);
     }

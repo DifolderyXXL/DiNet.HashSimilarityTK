@@ -8,6 +8,7 @@ using DiNet.HashSimilarityTK.MetricsEngine.Application;
 namespace DiNet.HashSimilarityTK.Cli.Handlers.TopFileSimilarity;
 
 public record GetTopFileSimilarityQuery(
+    JaccardSimilarityOptions options,
     int Top = 5) : LSHBaseQuery;
 
 internal class GetTopFileSimilarityHandler(IDocumentMatchService matchService, ITelemetry telemetry) : IQueryHandler<GetTopFileSimilarityQuery, bool>
@@ -20,13 +21,12 @@ internal class GetTopFileSimilarityHandler(IDocumentMatchService matchService, I
             query.ShingleSize, query.NumHashes,
             query.ChunkStep, query.Seed, ct);
 
-
         var topScores = telemetry.Process(
                     "Compute similarity",
-                    (context, query.Top),
+                    (context, query.Top, query.options),
                     static state =>
                     {
-                        var jaccard = new JaccardSimilarityService();
+                        var jaccard = new JaccardSimilarityService(state.options);
                         var scores = jaccard.ComputeSimilarity(state.context.Groups, state.context.Store);
 
                         return scores.GetAllScores()
