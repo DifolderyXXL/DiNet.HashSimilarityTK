@@ -12,6 +12,11 @@
 
 **DiNet.HashSimilarityTK** helps developers detect structural redundancies, scattered domain models, and duplicate logic across repositories—even when class names or formatting differ. It enables engineering teams to enforce the [DRY (Don't Repeat Yourself)](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) principle and streamline refactoring efforts.
 
+
+## Parallel processing
+
+**DiNet.HashSimilarityTK** processes documents in parallel that make it blazingly fast.
+
 ---
 
 
@@ -49,8 +54,7 @@ Finds and ranks the top similar file pairs across the target directory using Min
 hsim top ./src --top 10
 
 # Advanced usage
-hsim top ./src --top 5 --shingle-size 4 --num-hashes 128 --chunk-step 16 --seed 123456789 --ignore .hsimignore
-
+hsim top ./src --top 5 --shingle-size 4 --num-hashes 128 --chunk-step 16 --seed 123456789 --ignore .hsimignore --only-extensions .cs|.ts
 ```
 
 **Unique Parameters:**
@@ -69,7 +73,6 @@ hsim seq ./src
 
 # Advanced usage
 hsim seq ./src --compare-different-documents --max-bucket-size-limit 50
-
 ```
 
 **Unique Parameters:**
@@ -96,11 +99,35 @@ The repository is structured into modular engines separating application logic, 
   * `DiNet.HashSimilarityTK.MetricsEngine.App`
   * `DiNet.HashSimilarityTK.MetricsEngine.Core`
   * `DiNet.HashSimilarityTK.MetricsEngine.Infrastructure`
-* **Toolkit**: Custom Reflection-based CLI Routing Framework.
-  * `DiNet.HashSimilarityTK.CliToolkit`
-  * `DiNet.HashSimilarityTK.CliToolkit.Core`
-  * `DiNet.HashSimilarityTK.CliToolkit.Infrastructure`
-  * `DiNet.HashSimilarityTK.CliToolkit.Tests`
+
+---
+
+## 🧪 Performance Benchmarks
+
+Benchmarks for the `top` command on the
+[aspnetcore](https://github.com/dotnet/aspnetcore) repository:
+
+### Results
+
+| | Default VS `.gitignore` | Aligned with repo structure |
+|---|---|---|
+| Documents processed | 10,837 | 6,120 |
+| Lines indexed | 924,105 | 282,968 |
+| Indexing time | ~30 s | ~12 s |
+| Peak memory | ~2.5 GB | ~2.1 GB |
+
+### Environment
+
+| | |
+|---|---|
+| CPU | Intel Core i5-13420H (8 cores / 12 threads) |
+| ShingleSize | 4 |
+| NumHashes | 128 (MinHash signature size) |
+| ChunkStep | 16 (LSH hyperparameter) |
+
+Ignore filtering cut the indexed set by ~43%, reducing indexing time
+from ~30 s to ~12 s. Full methodology and observations are in
+[Top Similarity](topsimilarity.md).
 
 ---
 
@@ -118,56 +145,7 @@ At its core, the similarity calculation engine leverages **[MinHash](https://en.
 
 The toolkit uses a custom reflection-driven routing engine built specifically for single-execution CLI applications. Handlers are loosely coupled and bound via route words.
 
-### Pipeline Setup
-
-```csharp
-var builder = Host.CreateApplicationBuilder(args);
-
-// Handlers leverage Dependency Injection, allowing easy integration of custom services
-builder.Services.AddScoped<IDocumentMatchService, DocumentMatchService>();
-
-builder.Services.AddCliToolkit(cli =>
-{
-    // Configures CLI parameter naming conventions (e.g., kebab-case: --root-path)
-    cli.UseKebabCaseFormatter();
-
-    // Register route keys to their corresponding command handlers
-    cli.Handlers
-        .IntroduceHelpCommand("help") // Optional: Enables built-in 'help' command listing all registered routes
-        .Register<GetTopFileSimilarityHandler>("top");
-
-    cli.Handlers
-        .Register<GetLongestSequenceSimilarityHandler>("seq");
-});
-
-using var host = builder.Build();
-var cliApp = host.Services.GetRequiredService<CliApplication>();
-await cliApp.Route(args, CancellationToken.None);
-
-```
-
-### Query & Parameter Mapping
-
-Commands are structured as strongly-typed records implementing `IQuery<T>`. Arguments are automatically parsed from command-line input and matched to parameter names based on configured conventions (such as kebab-case).
-
-```csharp
-public record GetTopFileSimilarityQuery(
-    [NotFlagged] string? RootPath = null,
-    int ShingleSize = 4,
-    int NumHashes = 128,
-    int ChunkStep = 16,
-    uint Seed = 123456789,
-    int Top = 5,
-    string? Ignore = null) : IQuery<bool>;
-
-```
-
-### Key Parameter Features
-
-* **Unflagged Arguments (`[NotFlagged]`)**: Allows the primary argument (such as a target directory path) to be passed positionally without an explicit flag switch (e.g., `top ./src`).
-* **Default Values**: Optional parameters retain default values if omitted from the CLI execution string.
-* **Boolean Switch Parsing**: Flags without explicit value bindings (e.g., `--use-logs`) dynamically evaluate to `true` when supplied, falling back to `false` (or their configured default) when omitted.
-* **Format Parsers**: Handles case conventions (kebab-case flag bindings converting to PascalCase C# properties) seamlessly.
+Check out the [DiNet.CliToolkit Repository](https://github.com/DifolderyXXL/DiNet.CliToolkit)
 
 ---
 

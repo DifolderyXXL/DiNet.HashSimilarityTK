@@ -1,209 +1,107 @@
 ﻿using DiNet.HashSimilarityTK.Core;
-using DiNet.HashSimilarityTK.FileProcessing.Core;
-using DiNet.HashSimilarityTK.FileProcessing.Infrastructure;
+using DiNet.HashSimilarityTK.FileProcessing.Core.Documents;
 using DiNet.HashSimilarityTK.MetricsEngine.Core;
-using System.Text.RegularExpressions;
 
 namespace DiNet.HashSimilarityTK.MetricsEngine.Application;
 
 
-public class JaccardSimilarityService : ISimilarityService
+public class JaccardSimilarityService(JaccardSimilarityOptions options) : ISimilarityService
 {
-    public SimilarityTable ComputeSimilarity(DistinctMatch<DocumentFileLine> match, IDocumentStore store)
+    public SimilarityTable ComputeSimilarity(Match<DocumentFileLine> match, IDocumentStore store)
     {
-        var groups = match.Result;
-
-
-        var candidatePairs = new HashSet<(long, long)>();
-        foreach (var group in match.Result)
+        using var threadSeen = new ThreadLocal<HashSet<long>>(() =>
         {
-            var docIds = group.Select(x => x.DocumentId).Distinct().ToList();
-            for (int i = 0; i < docIds.Count; i++)
-                for (int j = i + 1; j < docIds.Count; j++)
+            return [];
+        });
+
+        using var threadUnique = new ThreadLocal<List<long>>(() =>
+        {
+            return [];
+        });
+
+
+        var intersectionCounts = new ShardedCounter<(long, long)>(
+            shardBits: options.IntersectionShardBits,
+            hash: static k => HashCode.Combine(k.Item1, k.Item2));
+
+        var docSizes = new ShardedCounter<long>(
+            shardBits: options.DocSizeShardBits,
+            hash: static k => HashCode.Combine(k));
+
+        Parallel.ForEach(match.Result, (group) =>
+        {
+            var seen = threadSeen.Value!;
+            var uniqueDocs = threadUnique.Value!;
+
+            try
+            {
+                foreach (var item in group)
+                    if (seen.Add(item.DocumentId)) uniqueDocs.Add(item.DocumentId);
+
+                int n = uniqueDocs.Count;
+                if (n > options.MaximumBucketSizeAbsolute) return;
+                for (int k = 0; k < n; k++)
                 {
-                    long id1 = docIds[i], id2 = docIds[j];
-                    if (id1 > id2) (id1, id2) = (id2, id1);
-                    candidatePairs.Add((id1, id2));
+                    var key = uniqueDocs[k];
+                    docSizes.Increment(key);
                 }
-        }
 
-        var scores = new Dictionary<(long, long), double>();
+                if (n < 2) return;
 
-        foreach (var (docId1, docId2) in candidatePairs)
+                for (int x = 0; x < n; x++)
+                {
+                    long id1 = uniqueDocs[x];
+                    for (int y = x + 1; y < n; y++)
+                    {
+                        long id2 = uniqueDocs[y];
+                        long a = id1 < id2 ? id1 : id2;
+                        long b = id1 < id2 ? id2 : id1;
+
+                        
+                        intersectionCounts.Increment((a, b));
+                    }
+                }
+            }
+            finally
+            {
+                uniqueDocs.Clear();
+                seen.Clear();
+            }
+        });
+
+        var docSizesDict = docSizes.MergeAll();
+        var intersectionsDict = intersectionCounts.MergeAll();
+
+        var scores = new Dictionary<(long, long), double>(intersectionsDict.Count);
+
+        foreach (var kvp in intersectionsDict)
         {
-            var doc1 = store.GetDocument(docId1) as Document;
-            var doc2 = store.GetDocument(docId2) as Document;
-            if (doc1 == null || doc2 == null) continue;
+            (long doc1, long doc2) = kvp.Key;
+            var intersection = kvp.Value;
 
-            var set1 = doc1.StringHashes;
-            var set2 = doc2.StringHashes;
-            if (set1.Count == 0 || set2.Count == 0) continue;
+            if (!docSizesDict.TryGetValue(doc1, out int s1) || s1 == 0) continue;
+            if (!docSizesDict.TryGetValue(doc2, out int s2) || s2 == 0) continue;
 
-            int intersection = set1.Intersect(set2).Count();
-            int union = set1.Count + set2.Count - intersection;
+            int union = s1 + s2 - intersection;
             if (union == 0) continue;
 
-            scores[(docId1, docId2)] = (double)intersection / union;
+            scores[kvp.Key] = (double)intersection / union;
         }
 
         return new(scores);
     }
 }
 
-
-public class SequenceResult
+public sealed class JaccardSimilarityOptions
 {
-    public long DocA { get; set; }
-    public long DocB { get; set; }
-    public long StartLineA { get; set; }
-    public long StartLineB { get; set; }
-    public long Length { get; set; }
-}
+    public const int DefaultDocSizeShardBits = 5;      // 32 
+    public const int DefaultIntersectionShardBits = 7; // 128 
 
-public class StraightSimilarityBlockService
-{
-    private readonly struct LinePair
-    {
-        public readonly long DocA;
-        public readonly long DocB;
-        public readonly long Offset;
-        public readonly long LineA;
-
-        public LinePair(long docA, long docB, long offset, long lineA)
-        {
-            DocA = docA;
-            DocB = docB;
-            Offset = offset;
-            LineA = lineA;
-        }
-    }
-
-    public SequenceResult? ComputeSimilarity(DistinctMatch<DocumentFileLine> match, long maxBucketSizeLimit, bool compareDifferentDocuments)
-    {
-        var groups = match.Result;
-
-        var pairs = CalculateIntersections(match, maxBucketSizeLimit, compareDifferentDocuments);
-
-
-        pairs.Sort((x, y) =>
-        {
-            int cmp = x.DocA.CompareTo(y.DocA);
-            if (cmp != 0) return cmp;
-            cmp = x.DocB.CompareTo(y.DocB);
-            if (cmp != 0) return cmp;
-            cmp = x.Offset.CompareTo(y.Offset);
-            if (cmp != 0) return cmp;
-            return x.LineA.CompareTo(y.LineA);
-        });
-
-
-        long maxLen = 0;
-        long bestStartLineA = -1;
-        long bestDocA = 0, bestDocB = 0, bestOffset = 0;
-
-        long currentLen = 1;
-        long currentStartLineA = pairs[0].LineA;
-
-        for (int i = 1; i < pairs.Count; i++)
-        {
-            var prev = pairs[i - 1];
-            var curr = pairs[i];
-
-            bool sameDiagonal = curr.DocA == prev.DocA &&
-                                 curr.DocB == prev.DocB &&
-                                 curr.Offset == prev.Offset;
-
-            if (sameDiagonal)
-            {
-                if (curr.LineA == prev.LineA + 1)
-                {
-                    currentLen++;
-                }
-                else if (curr.LineA > prev.LineA + 1)
-                {
-                    if (currentLen > maxLen)
-                    {
-                        maxLen = currentLen;
-                        bestStartLineA = currentStartLineA;
-                        bestDocA = prev.DocA;
-                        bestDocB = prev.DocB;
-                        bestOffset = prev.Offset;
-                    }
-                    currentLen = 1;
-                    currentStartLineA = curr.LineA;
-                }
-            }
-            else
-            {
-                if (currentLen > maxLen)
-                {
-                    maxLen = currentLen;
-                    bestStartLineA = currentStartLineA;
-                    bestDocA = prev.DocA;
-                    bestDocB = prev.DocB;
-                    bestOffset = prev.Offset;
-                }
-
-                currentLen = 1;
-                currentStartLineA = curr.LineA;
-            }
-        }
-        if (currentLen > maxLen)
-        {
-            maxLen = currentLen;
-            bestStartLineA = currentStartLineA;
-            var last = pairs[^1];
-            bestDocA = last.DocA;
-            bestDocB = last.DocB;
-            bestOffset = last.Offset;
-        }
-
-        if (maxLen == 0) return null;
-
-        return new SequenceResult
-        {
-            DocA = bestDocA,
-            DocB = bestDocB,
-            StartLineA = bestStartLineA,
-            StartLineB = bestStartLineA - bestOffset,
-            Length = maxLen
-        };
-    }
-
-    private List<LinePair> CalculateIntersections(DistinctMatch<DocumentFileLine> match, long maxBucketSizeLimit, 
-        bool compareDifferentDocuments)
-    {
-        var groups = match.Result;
-
-        var pairs = new List<LinePair>();
-
-        foreach (var group in groups)
-        {
-            var arr = group as IReadOnlyList<DocumentFileLine> ?? group.ToList(); ;
-
-            if (arr.Count > maxBucketSizeLimit || arr.Count < 2) continue;
-
-            for (int i = 0; i < arr.Count; i++)
-            {
-                for (int j = i + 1; j < arr.Count; j++)
-                {
-                    var a = arr[i];
-                    var b = arr[j];
-
-                    if (compareDifferentDocuments && a.DocumentId == b.DocumentId)
-                        continue;
-
-                    if (a.DocumentId > b.DocumentId || (a.DocumentId == b.DocumentId && a.LineIndex > b.LineIndex))
-                    {
-                        (a, b) = (b, a);
-                    }
-
-                    long offset = a.LineIndex - b.LineIndex;
-                    pairs.Add(new LinePair(a.DocumentId, b.DocumentId, offset, a.LineIndex));
-                }
-            }
-        }
-
-        return pairs;
-    }
+    /// <summary>
+    /// Buckets larger than this are skipped so we don't generate too many unnecessary pairs (memory + time).
+    /// Typically these are high-frequency tokens
+    /// </summary>
+    public int MaximumBucketSizeAbsolute { get; set; } = 1000;
+    public int DocSizeShardBits { get; set; } = DefaultDocSizeShardBits; // For document size counter - high hit rate at the same doc
+    public int IntersectionShardBits { get; set; } = DefaultIntersectionShardBits; // For intersection table (docA, docB) - low hit rate at the same pair
 }

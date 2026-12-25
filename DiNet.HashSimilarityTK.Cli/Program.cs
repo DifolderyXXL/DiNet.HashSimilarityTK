@@ -1,25 +1,24 @@
-﻿using DiNet.HashSimilarityTK.Cli.Handlers.TopFileSimilarity;
-using DiNet.HashSimilarityTK.CliToolkit.Services;
+﻿using DiNet.CliToolkit.Services;
+using DiNet.HashSimilarityTK.Cli;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
 
 var builder = Host.CreateApplicationBuilder(args);
 
-builder.Services.AddScoped<IDocumentMatchService, DocumentMatchService>();
-builder.Services.AddCliToolkit(cli =>
-{
-    cli.UseKebabCaseFormatter();
+var logLevel = builder.Configuration.GetValue<LogLevel?>("LOG_LEVEL")
+               ?? LogLevel.Error;
 
-    cli.Handlers
-        .IntroduceHelpCommand("help")
-        .Register<GetTopFileSimilarityHandler>("top");
-
-    cli.Handlers
-        .Register<GetLongestSequenceSimilarityHandler>("seq");
-});
-
+builder.ConfigureObservability(logLevel);
+builder.Services.ConfigureBusinessServices();
+builder.Services.ConfigureCli();
 
 using var host = builder.Build();
+await host.StartAsync();
 
 var cliApp = host.Services.GetRequiredService<CliApplication>();
 await cliApp.Route(args, CancellationToken.None);
+
+await host.StopAsync();
