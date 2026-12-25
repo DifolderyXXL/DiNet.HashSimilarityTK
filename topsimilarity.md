@@ -2,11 +2,45 @@
 
 ## Idea
 
-Highlights files that share a large portion of content so duplicated logic across whole files is easier to spot. It does not guarantee identical logic, mostly surfaces near-exact or 100% matches, and helps find duplicates spread across a file.
+Highlights files that share a large portion of content so duplicated logic across whole files is easier to spot. It does not guarantee identical logic, mostly surfaces near-exact or 100% matches, and helps find duplicates spread across the codebase.
 
 ## Threading & Concurrency
 
 Similarity computation uses `Parallel.ForEach` with default `ParallelOptions` and sharded counters (`ShardedCounter<TKey>`) to reduce lock contention.
+
+## Tests
+
+Benchmarks were run against the [aspnetcore](https://github.com/dotnet/aspnetcore) repository
+to measure the impact of `.gitignore`-based filtering on indexing cost and memory usage.
+
+### Environment
+
+| | |
+|---|---|
+| CPU | Intel Core i5-13420H (8 cores / 12 threads) |
+| ShingleSize | 4 |
+| NumHashes | 128 (MinHash signature size) |
+| ChunkStep | 16 (LSH hyperparameter) |
+
+### Results
+
+| | Default visual studio `.gitignore` | Aligned with repo structure |
+|---|---|---|
+| Documents processed | 10,837 | 6,120 |
+| Lines indexed | 924,105 | 282,968 |
+| Average lines per document | 85.27 | 46.24 |
+| Unique file extensions | *(mixed)* | `.cs` only |
+| Indexing time | ~30 s | ~12 s |
+| Peak memory | ~2.5 GB | ~2.1 GB |
+
+**Aligned with repo structure** means the ignore rules were narrowed to the actual
+contents of the repository (C# sources only), so generated files, test assets,
+docs and vendored dependencies were excluded from indexing.
+
+### Measurement notes
+
+All runs were performed with logging set to
+**Debug/Verbose**. Memory consumption was observed in the **Visual Studio diagnostic window** during each run.
 
 ### Current Limitations
 - **No configurable parallelism level:** `MaxDegreeOfParallelism` is not yet exposed via app config or CLI.

@@ -55,7 +55,6 @@ hsim top ./src --top 10
 
 # Advanced usage
 hsim top ./src --top 5 --shingle-size 4 --num-hashes 128 --chunk-step 16 --seed 123456789 --ignore .hsimignore --only-extensions .cs|.ts
-
 ```
 
 **Unique Parameters:**
@@ -74,7 +73,6 @@ hsim seq ./src
 
 # Advanced usage
 hsim seq ./src --compare-different-documents --max-bucket-size-limit 50
-
 ```
 
 **Unique Parameters:**
@@ -101,6 +99,35 @@ The repository is structured into modular engines separating application logic, 
   * `DiNet.HashSimilarityTK.MetricsEngine.App`
   * `DiNet.HashSimilarityTK.MetricsEngine.Core`
   * `DiNet.HashSimilarityTK.MetricsEngine.Infrastructure`
+
+---
+
+## 🧪 Performance Benchmarks
+
+Benchmarks for the `top` command on the
+[aspnetcore](https://github.com/dotnet/aspnetcore) repository:
+
+### Results
+
+| | Default VS `.gitignore` | Aligned with repo structure |
+|---|---|---|
+| Documents processed | 10,837 | 6,120 |
+| Lines indexed | 924,105 | 282,968 |
+| Indexing time | ~30 s | ~12 s |
+| Peak memory | ~2.5 GB | ~2.1 GB |
+
+### Environment
+
+| | |
+|---|---|
+| CPU | Intel Core i5-13420H (8 cores / 12 threads) |
+| ShingleSize | 4 |
+| NumHashes | 128 (MinHash signature size) |
+| ChunkStep | 16 (LSH hyperparameter) |
+
+Ignore filtering cut the indexed set by ~43%, reducing indexing time
+from ~30 s to ~12 s. Full methodology and observations are in
+[Top Similarity](topsimilarity.md).
 
 ---
 
