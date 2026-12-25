@@ -7,7 +7,6 @@ namespace DiNet.HashSimilarityTK.MetricsEngine.Application;
 
 public class JaccardSimilarityService(JaccardSimilarityOptions options) : ISimilarityService
 {
-
     public SimilarityTable ComputeSimilarity(Match<DocumentFileLine> match, IDocumentStore store)
     {
         using var threadSeen = new ThreadLocal<HashSet<long>>(() =>
@@ -40,14 +39,14 @@ public class JaccardSimilarityService(JaccardSimilarityOptions options) : ISimil
                     if (seen.Add(item.DocumentId)) uniqueDocs.Add(item.DocumentId);
 
                 int n = uniqueDocs.Count;
-                if (n < 2 || n > options.MaximumBucketSizeAbsolute) return; // We are expecting any pair, or bounded bucket, so skipping
-
+                if (n > options.MaximumBucketSizeAbsolute) return;
                 for (int k = 0; k < n; k++)
                 {
                     var key = uniqueDocs[k];
                     docSizes.Increment(key);
                 }
 
+                if (n < 2) return;
 
                 for (int x = 0; x < n; x++)
                 {
