@@ -21,11 +21,24 @@ public class SimilarityTable(Dictionary<(long, long), double> similarity)
         }
     }
 
-    public IEnumerable<(long FileA, long FileB, double Similarity)> GetAllScores()
+    public IEnumerable<FileCompareScore> GetAllScores()
     {
         foreach (var kvp in similarity)
         {
             yield return (kvp.Key.Item1, kvp.Key.Item2, kvp.Value);
         }
+    }
+}
+
+public record struct FileCompareScore(long FileA, long FileB, double Similarity)
+{
+    public static implicit operator (long FileA, long FileB, double Similarity)(FileCompareScore value)
+    {
+        return (value.FileA, value.FileB, value.Similarity);
+    }
+
+    public static implicit operator FileCompareScore((long FileA, long FileB, double Similarity) value)
+    {
+        return new FileCompareScore(value.FileA, value.FileB, value.Similarity);
     }
 }

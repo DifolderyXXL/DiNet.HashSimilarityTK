@@ -1,10 +1,10 @@
 ﻿using DiNet.CliToolkit.Abstraction;
 using DiNet.CliToolkit.Core.Attributes;
-using DiNet.HashSimilarityTK.Cli.Handlers.RepositoryStatistics;
+using DiNet.HashSimilarityTK.Cli.Primitives;
 
 namespace DiNet.HashSimilarityTK.Cli.Handlers.Common;
 
-public abstract record RootBaseQuery : IQuery<bool>
+public abstract record RootBaseQuery
 {
     [NotFlagged]
     public string? RootPath { get; set; } = null;

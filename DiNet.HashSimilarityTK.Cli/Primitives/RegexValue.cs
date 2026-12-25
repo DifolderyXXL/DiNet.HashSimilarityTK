@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
-namespace DiNet.HashSimilarityTK.Cli.Handlers.RepositoryStatistics;
+namespace DiNet.HashSimilarityTK.Cli.Primitives;
 
 public class RegexValue : IParsable<RegexValue>
 {

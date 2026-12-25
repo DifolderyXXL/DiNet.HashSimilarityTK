@@ -1,23 +1,39 @@
 ﻿using BenchmarkDotNet.Attributes;
+using DiNet.HashSimilarityTK.Cli.Handlers.Common;
 using DiNet.HashSimilarityTK.Cli.Handlers.RepositoryStatistics;
+using DiNet.HashSimilarityTK.Cli.Primitives;
+using DiNet.HashSimilarityTK.Cli.Services.FileSystem;
 using DiNet.HashSimilarityTK.Cli.Services.Telemetry;
+using DiNet.HashSimilarityTK.FileProcessing.Core.Documents;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure;
+using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.FileSystem;
+using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.Indexing;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.ZeroAllocationText;
 using System.Buffers;
 using System.Text;
 
+class ZeroRepositoryIndexer : IRepositoryIndexer
+{
+    public IDocumentStore Index(RootBaseQuery query)
+    {
+        var fileSystem = new IOFileSystem();
+        var indexer = new FileSystemIndexer(fileSystem);
+        return indexer.BuildIndex(query.Root);
+    }
+}
 
 [MemoryDiagnoser]
 public class AspNetBenchmark
 {
     private IDocumentReader _reader = new DocumentReader();
     private ITelemetry _telemetry = new ZeroRunnerTelemetry();
+    private IRepositoryIndexer _indexer = new ZeroRepositoryIndexer();
 
     private IndexingStatisticsHandler _handler;
     private GetIndexingStatisticsQuery _query;
     public AspNetBenchmark()
     {
-        _handler = new(_reader, _telemetry);
+        _handler = new(_indexer, _reader, _telemetry);
         _query = new GetIndexingStatisticsQuery()
         {
             RootPath = @"C:\C#\Leasure\HSIM TEST REPOSITORIES\aspnetcore",

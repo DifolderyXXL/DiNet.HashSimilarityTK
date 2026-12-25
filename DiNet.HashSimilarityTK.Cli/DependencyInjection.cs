@@ -1,7 +1,10 @@
 ﻿using DiNet.CliToolkit.Abstraction;
 using DiNet.CliToolkit.Services;
+using DiNet.HashSimilarityTK.Cli.Handlers.LongestSequence;
 using DiNet.HashSimilarityTK.Cli.Handlers.RepositoryStatistics;
 using DiNet.HashSimilarityTK.Cli.Handlers.TopFileSimilarity;
+using DiNet.HashSimilarityTK.Cli.Services.FileSystem;
+using DiNet.HashSimilarityTK.Cli.Services.LSH;
 using DiNet.HashSimilarityTK.Cli.Services.Telemetry;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure;
 using DiNet.HashSimilarityTK.FileProcessing.Infrastructure.Filters;
@@ -65,7 +68,8 @@ public static class DependencyInjection
 
     public static void ConfigureBusinessServices(this IServiceCollection services)
     {
-        services.AddScoped<IDocumentMatchService, DocumentMatchService>();
+        services.AddSingleton<ILSHBuilderFactory, LSHBuilderFactory>();
+        services.AddSingleton<IDocumentMatchService, DocumentMatchService>();
         services.AddSingleton(new LineFilterBuilder()
             .IgnoreWhitespace()
             .MinLength(3)
@@ -77,6 +81,14 @@ public static class DependencyInjection
         services.AddSingleton<DocumentReader>();
         services.AddSingleton<IDocumentReader>(sp => sp.GetRequiredService<DocumentReader>());
         services.Decorate<IDocumentReader, FilteredDocumentReader>();
+
+
+        services.AddSingleton<ISequenceSimilarityService, StraightSequenceSimilarityService>();
+        services.AddSingleton<ITopSimilarityService, JaccardTopSimilarityService>();
+        services.AddSingleton<IRepositoryIndexer, FilteredRepositoryIndexer>();
+        services.AddSingleton<IFileSystemProvider, IgnoredFileSystemProvider>();
+
+        services.AddSingleton<ISimilarityContextProvider, SimilarityContextProvider>();
     }
 
     public static void ConfigureCli(this IServiceCollection services)
@@ -89,6 +101,9 @@ public static class DependencyInjection
                 .Register<GetTopFileSimilarityHandler>("top")
                 .Register<GetLongestSequenceSimilarityHandler>("seq")
                 .Register<IndexingStatisticsHandler>("index");
+
+            cli.Presenters.Register<TopFileSimilarityResponse, TopFileSimilarityPresenter>();
+            cli.Presenters.Register<LongestSequenceResponse, LongestSequencePresenter>();
         });
 
         services.AddSingleton<IQueryHandlerResolver>(sp =>
